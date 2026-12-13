@@ -8,6 +8,9 @@ blueprint:
     Sun timing: leave Sunrise/Sunset Offset blank to use the shared Sun Offset (existing
     behavior). Set them separately for asymmetric windows — e.g. Night from 30 min before
     sunset until 30 min after sunrise: Sunset Offset -00:30, Sunrise Offset 00:30.
+
+    Optional post-wait check: Mode Entity / Only turn off if mode is still skips turn-off
+    when house mode changed during the wait. Leave empty for previous always-turn-off behaviour.
   domain: automation
   input:
     motion_sensors:
@@ -142,6 +145,21 @@ blueprint:
       default:
       selector:
         text:
+    mode_entity:
+      name: Mode Entity (Optional)
+      description: Entity checked after the wait, immediately before turn-off (e.g. house mode).
+      default:
+      selector:
+        entity:
+    mode_still_states:
+      name: Only turn off if mode is still
+      description: >
+        After the wait finishes, lights only turn off if the Mode Entity is still one of
+        these states (comma-separated). Leave empty to always turn off. Ignored if Mode
+        Entity is not set.
+      default:
+      selector:
+        text:
 
 mode: restart
 max_exceeded: silent
@@ -162,6 +180,8 @@ variables:
   sunset_offset: !input sunset_offset
   blocking_entity: !input blocking_entity
   blocking_states: !input blocking_states
+  mode_entity: !input mode_entity
+  mode_still_states: !input mode_still_states
   entity_target: !input entity_target
   # True when a per-event override is present (blank/None => use shared Sun Offset)
   sunrise_offset_set: "{{ (sunrise_offset | default('', true) | string | trim) not in ['', 'None', 'none'] }}"
@@ -363,6 +383,16 @@ action:
               entity_id: !input motion_sensors
               to: "off"
           - delay: !input no_motion_wait
+          - condition: or
+            conditions:
+              - condition: template
+                value_template: >
+                  {{ mode_entity == None or mode_entity == ''
+                     or mode_still_states == None or mode_still_states == '' }}
+              - condition: template
+                value_template: >
+                  {% set states_list = mode_still_states.split(',') | map('trim') | list %}
+                  {{ states(mode_entity) in states_list }}
           - choose:
               - conditions:
                   - condition: template
