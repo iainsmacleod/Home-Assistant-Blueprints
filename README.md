@@ -82,9 +82,9 @@ You can list more than one allowed state if needed, e.g. `Goodnight, Bedtime`.
   - **Turn On**: Simple on/off control with optional brightness
   - **RGB**: Full color control with visual color picker and brightness
   - **Temperature**: Color temperature control (Kelvin) with brightness
-- **Use brightness percent**: Off by default. When off, **Brightness (0–255)** is used (existing behaviour). When on, **Brightness %** is used instead. Both fields stay visible; only the selected scale is applied.
-- **Brightness (0–255)**: Absolute brightness (default: 255). Used when Use brightness percent is off.
-- **Brightness %**: Percentage 0–100 (default: 100). Used only when Use brightness percent is on.
+- **Use brightness percent**: Off by default. When off, legacy **Brightness (0–255)** is used (existing behaviour). When on, **Brightness %** is used instead — recommended for new setups. Both fields stay visible; only the selected scale is applied.
+- **Brightness (0–255, legacy)**: Absolute brightness (default: 255). Used when Use brightness percent is off. Kept so existing automations keep working; may be retired in a future version in favour of percent.
+- **Brightness %**: Preferred percentage 0–100 (default: 100). Used when Use brightness percent is on.
 - **Transition**: Seconds to fade lights on or off (default: 0 = instant). Lights only; ignored for switches.
 - **Color**: RGB color selection using visual color picker (only used in RGB mode, default: white [255, 255, 255])
 - **Color Temperature**: Kelvin temperature selection via slider (only used in Temperature mode, default: 4000K, range: 2700-6500K)

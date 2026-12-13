@@ -98,16 +98,18 @@ blueprint:
         brightness_as_percent:
           name: Use brightness percent
           description: >
-            Off (default): use Brightness (0–255), same as existing automations.
-            On: use Brightness % (0–100) instead. Both fields stay visible; only the
-            selected scale is sent to the light.
+            Off (default): use legacy Brightness (0–255), same as existing automations.
+            On: use Brightness % (0–100) instead — recommended for new setups.
+            Both fields stay visible; only the selected scale is sent to the light.
           default: false
           selector:
             boolean:
         brightness:
-          name: Brightness (0–255)
+          name: Brightness (0–255, legacy)
           description: >
-            Absolute brightness 0–255. Used when Use brightness percent is off (default).
+            Legacy absolute brightness 0–255. Used when Use brightness percent is off
+            (default), so existing automations keep working. Prefer Brightness % for new
+            setups; this 0–255 field may be retired in a future version.
           default: 255
           selector:
             number:
@@ -116,7 +118,8 @@ blueprint:
         brightness_pct:
           name: Brightness %
           description: >
-            Brightness as a percentage 0–100. Used only when Use brightness percent is on.
+            Preferred brightness as a percentage 0–100. Used when Use brightness percent
+            is on. Recommended for new automations.
           default: 100
           selector:
             number:
