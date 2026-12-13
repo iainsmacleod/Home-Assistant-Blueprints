@@ -22,6 +22,10 @@ If you like this blueprint and want to support me, feel free to leave a donation
 - Configurable wait time after motion stops
 - Support for both light and switch entities
 
+## Requirements
+
+- Home Assistant **2024.6** or newer (uses collapsible blueprint input sections)
+
 ## Installation
 
 You can add this blueprint to your Home Assistant instance by:
@@ -33,38 +37,20 @@ You can add this blueprint to your Home Assistant instance by:
 
 ## Configuration Options
 
-### Required Settings
+The blueprint UI groups related settings into sections.
+
+### Sensors & lights (required)
 
 - **Motion Sensors**: One or more motion sensors that will trigger the lights
 - **Lights**: One or more lights to be controlled by the automation
+
+### Wait & turn-off
+
 - **Wait Time**: Duration to keep lights on after motion stops (default: 120 seconds). Set to **0** to disable automatic turn-off — the automation will only turn lights on; you turn them off manually or with another automation.
+- **Mode Entity**: The entity that holds your current house/scene mode (for example `input_select.mode`). Checked after the wait, immediately before turn-off. Leave empty to always turn off.
+- **Only turn off if mode is still**: Comma-separated list of states that are still allowed when turn-off runs. If the Mode Entity is no longer one of these, the run ends quietly and the lights are left alone. Leave empty to always turn off.
 
-### Optional Settings
-
-- **Light Control Mode**: Select how the light should be controlled:
-  - **Turn On**: Simple on/off control with optional brightness
-  - **RGB**: Full color control with visual color picker and brightness
-  - **Temperature**: Color temperature control (Kelvin) with brightness
-- **Brightness**: Light brightness level (0-255, default: 255)
-- **Color**: RGB color selection using visual color picker (only used in RGB mode, default: white [255, 255, 255])
-- **Color Temperature**: Kelvin temperature selection via slider (only used in Temperature mode, default: 4000K, range: 2700-6500K)
-
-### Conditional Controls (checked when motion starts)
-
-- **Condition Entity**: Optional entity whose state will be checked before activating lights
-- **Allowed States**: Comma-separated list of states for the condition entity
-- **Sun Condition**: Option to activate only during day, night, or regardless of sun position
-- **Sun Offset (Shared)**: Offset applied to both sunrise and sunset when the specific offsets below are left blank. Use **HH:MM** (e.g. `00:30` = 30 minutes, `-01:00` = 1 hour before). **Note:** `30:00` means 30 *hours*, not 30 minutes.
-- **Sunrise Offset / Sunset Offset**: Optional per-event overrides. Leave blank to use the shared Sun Offset. Example for night from 30 minutes before sunset until 30 minutes after sunrise: Sunset Offset `-00:30`, Sunrise Offset `00:30`.
-- **Blocking Entity**: Entity that can prevent the automation from running
-- **Blocking States**: States of the blocking entity that will prevent activation
-
-### After the wait (checked before turn-off)
-
-These are separate from Condition Entity. They run only after motion has cleared and the wait timer finishes — immediately before lights would turn off. Leave them empty and turn-off behaves as before (always runs).
-
-- **Mode Entity**: The entity that holds your current house/scene mode (for example `input_select.mode`)
-- **Only turn off if mode is still**: Comma-separated list of states that are still allowed when turn-off runs. If the Mode Entity is no longer one of these, the run ends quietly and the lights are left alone.
+These Mode fields are separate from Condition Entity. They run only after motion has cleared and the wait timer finishes.
 
 #### Example: Goodnight motion lights vs morning scene
 
@@ -89,6 +75,32 @@ To prevent that, on the Goodnight automation set:
 Then after the wait: if Mode is still `Goodnight`, lights turn off as usual; if Mode already changed to `Good Morning` (or anything else), turn-off is skipped and the morning lights stay on.
 
 You can list more than one allowed state if needed, e.g. `Goodnight, Bedtime`.
+
+### Light control
+
+- **Light Control Mode**: Select how the light should be controlled:
+  - **Turn On**: Simple on/off control with optional brightness
+  - **RGB**: Full color control with visual color picker and brightness
+  - **Temperature**: Color temperature control (Kelvin) with brightness
+- **Use brightness percent**: Off by default. When off, **Brightness (0–255)** is used (existing behaviour). When on, **Brightness %** is used instead. Both fields stay visible; only the selected scale is applied.
+- **Brightness (0–255)**: Absolute brightness (default: 255). Used when Use brightness percent is off.
+- **Brightness %**: Percentage 0–100 (default: 100). Used only when Use brightness percent is on.
+- **Transition**: Seconds to fade lights on or off (default: 0 = instant). Lights only; ignored for switches.
+- **Color**: RGB color selection using visual color picker (only used in RGB mode, default: white [255, 255, 255])
+- **Color Temperature**: Kelvin temperature selection via slider (only used in Temperature mode, default: 4000K, range: 2700-6500K)
+
+### When motion may turn lights on (checked at trigger time)
+
+- **Condition Entity**: Optional entity whose state will be checked before activating lights
+- **Allowed States**: Comma-separated list of states for the condition entity
+- **Blocking Entity**: Entity that can prevent the automation from running
+- **Blocking States**: States of the blocking entity that will prevent activation
+
+### Sun
+
+- **Sun Condition**: Option to activate only during day, night, or regardless of sun position
+- **Sun Offset (Shared)**: Offset applied to both sunrise and sunset when the specific offsets below are left blank. Use **HH:MM** (e.g. `00:30` = 30 minutes, `-01:00` = 1 hour before). **Note:** `30:00` means 30 *hours*, not 30 minutes.
+- **Sunrise Offset / Sunset Offset**: Optional per-event overrides. Leave blank to use the shared Sun Offset. Example for night from 30 minutes before sunset until 30 minutes after sunrise: Sunset Offset `-00:30`, Sunrise Offset `00:30`.
 
 ## How It Works
 

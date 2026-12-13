@@ -13,7 +13,10 @@ blueprint:
     when house mode changed during the wait (e.g. Goodnight wait interrupted by Good Morning).
     Leave both empty for previous always-turn-off behaviour.
   domain: automation
+  homeassistant:
+    min_version: "2024.6.0"
   input:
+    # --- Sensors & lights ---
     motion_sensors:
       name: Motion and Occupancy Sensors
       description: Select one or more motion or occupancy sensors.
@@ -33,140 +36,207 @@ blueprint:
             domain:
               - light
               - switch
-    no_motion_wait:
-      name: Wait Time
-      description: Seconds to keep the light on after last motion. Set to 0 to disable automatic turn-off (automation only turns lights on).
-      default: 120
-      selector:
-        number:
-          min: 0
-          max: 3600
-          unit_of_measurement: seconds
-    set_Control:
-      name: Light Control Mode
+
+    wait_section:
+      name: Wait & turn-off
+      icon: mdi:timer-outline
       description: >
-        How to turn the light(s) on — Turn On, RGB, or Color Temperature.
-        Not the same as Mode Entity (house/scene mode checked after the wait).
-      default: Turn On
-      selector:
-        select:
-          options:
-            - Turn On
-            - RGB
-            - Temperature
-          mode: list
-    brightness:
-      name: Brightness
-      description: Set the brightness level (0-255). Required for RGB & Temperature modes.
-      default: 255
-      selector:
-        number:
-          min: 0
-          max: 255
-    color:
-      name: Color
-      description: Set RGB color (Only used in RGB Mode)
-      default: [255, 255, 255]
-      selector:
-        color_rgb:
-    color_temperature:
-      name: Color Temperature
-      description: Set color temperature (Only used in Temperature Mode)
-      default: 4000
-      selector:
-        color_temp:
-          unit: kelvin
-          min: 2700
-          max: 6500
-    condition_entity:
-      name: Condition Entity (Optional)
-      description: Select an entity to check its state (optional). If no entity is defined, this condition is not evaluated.
-      default:
-      selector:
-        entity:
-    condition_states:
-      name: Allowed States for Condition Entity
-      description: Enter the states that the condition entity should be in (comma-separated). If a Condition Entity is not defined these values are ignored.
-      default:
-      selector:
-        text:
-    sun_condition:
-      name: Sun Condition (Optional)
+        How long to keep lights on after motion clears, and an optional check so turn-off
+        is skipped if house mode changed during the wait.
+      input:
+        no_motion_wait:
+          name: Wait Time
+          description: >
+            Seconds to keep the light on after last motion. Set to 0 to disable automatic
+            turn-off (automation only turns lights on).
+          default: 120
+          selector:
+            number:
+              min: 0
+              max: 3600
+              unit_of_measurement: seconds
+        mode_entity:
+          name: Mode Entity (Optional)
+          description: >
+            House/scene mode entity checked after the wait, immediately before turn-off
+            (e.g. input_select.mode). Separate from Condition Entity (trigger-time only).
+            Leave empty to always turn off after the wait.
+          default:
+          selector:
+            entity:
+        mode_still_states:
+          name: Only turn off if mode is still
+          description: >
+            After the wait finishes, lights only turn off if Mode Entity is still one of these
+            states (comma-separated; names must match exactly). Example: Goodnight — so a pending
+            Goodnight run will not turn lights off if Mode already changed to Good Morning.
+            Leave empty to always turn off. Ignored if Mode Entity is not set.
+          default:
+          selector:
+            text:
+
+    light_control_section:
+      name: Light control
+      icon: mdi:lightbulb-outline
       description: >
-        When the automation may run relative to the sun. None = always (ignore sun).
-        Day = between sunrise and sunset (with offsets). Night = after sunset or before
-        sunrise (with offsets).
-      default: none
-      selector:
-        select:
-          options:
-            - value: none
-              label: None
-            - value: day
-              label: Day
-            - value: night
-              label: Night
-    sun_offset:
-      name: Sun Offset (Shared)
+        How lights turn on when motion is detected. Brightness defaults to 0–255 (existing
+        behaviour). Turn on Use brightness percent to apply Brightness % instead.
+      input:
+        set_Control:
+          name: Light Control Mode
+          description: >
+            How to turn the light(s) on — Turn On, RGB, or Color Temperature.
+            Not the same as Mode Entity (house/scene mode checked after the wait).
+          default: Turn On
+          selector:
+            select:
+              options:
+                - Turn On
+                - RGB
+                - Temperature
+              mode: list
+        brightness_as_percent:
+          name: Use brightness percent
+          description: >
+            Off (default): use Brightness (0–255), same as existing automations.
+            On: use Brightness % (0–100) instead. Both fields stay visible; only the
+            selected scale is sent to the light.
+          default: false
+          selector:
+            boolean:
+        brightness:
+          name: Brightness (0–255)
+          description: >
+            Absolute brightness 0–255. Used when Use brightness percent is off (default).
+          default: 255
+          selector:
+            number:
+              min: 0
+              max: 255
+        brightness_pct:
+          name: Brightness %
+          description: >
+            Brightness as a percentage 0–100. Used only when Use brightness percent is on.
+          default: 100
+          selector:
+            number:
+              min: 0
+              max: 100
+              unit_of_measurement: "%"
+        transition:
+          name: Transition
+          description: >
+            Seconds to fade lights on or off. 0 = instant (default, existing behaviour).
+            Applies to lights only; ignored for switches.
+          default: 0
+          selector:
+            number:
+              min: 0
+              max: 60
+              step: 0.5
+              unit_of_measurement: seconds
+        color:
+          name: Color
+          description: Set RGB color (Only used in RGB Mode)
+          default: [255, 255, 255]
+          selector:
+            color_rgb:
+        color_temperature:
+          name: Color Temperature
+          description: Set color temperature (Only used in Temperature Mode)
+          default: 4000
+          selector:
+            color_temp:
+              unit: kelvin
+              min: 2700
+              max: 6500
+
+    trigger_conditions_section:
+      name: When motion may turn lights on
+      icon: mdi:filter-outline
       description: >
-        Applied to both sunrise and sunset when Sunrise Offset and Sunset Offset are left
-        blank. Keeps existing automations working. Format HH:MM (e.g. 00:30 = 30 minutes,
-        -01:00 = 1 hour before). Positive = after the event, negative = before.
-        Note: 30:00 means 30 hours, not 30 minutes.
-      default: "00:00"
-      selector:
-        text:
-    sunrise_offset:
-      name: Sunrise Offset (Optional)
+        Checked when motion is detected (not after the wait). Leave empty to skip a check.
+      collapsed: true
+      input:
+        condition_entity:
+          name: Condition Entity (Optional)
+          description: Select an entity to check its state (optional). If no entity is defined, this condition is not evaluated.
+          default:
+          selector:
+            entity:
+        condition_states:
+          name: Allowed States for Condition Entity
+          description: Enter the states that the condition entity should be in (comma-separated). If a Condition Entity is not defined these values are ignored.
+          default:
+          selector:
+            text:
+        blocking_entity:
+          name: Blocking Entity (Optional)
+          description: Select an entity that will prevent the automation from running when in specified states.
+          default:
+          selector:
+            entity:
+        blocking_states:
+          name: Blocking States
+          description: Enter the states that will prevent the automation from running (comma-separated).
+          default:
+          selector:
+            text:
+
+    sun_section:
+      name: Sun
+      icon: mdi:weather-sunset
       description: >
-        Override for sunrise only. Leave blank to use Sun Offset (Shared).
-        Positive = after sunrise (e.g. 00:30); negative = before (e.g. -00:30).
-        Example — night from 30 min before sunset to 30 min after sunrise: set this to
-        00:30 and Sunset Offset to -00:30.
-      default: ""
-      selector:
-        text:
-    sunset_offset:
-      name: Sunset Offset (Optional)
-      description: >
-        Override for sunset only. Leave blank to use Sun Offset (Shared).
-        Positive = after sunset (e.g. 00:30); negative = before (e.g. -00:30).
-        Example — night from 30 min before sunset to 30 min after sunrise: set this to
-        -00:30 and Sunrise Offset to 00:30.
-      default: ""
-      selector:
-        text:
-    blocking_entity:
-      name: Blocking Entity (Optional)
-      description: Select an entity that will prevent the automation from running when in specified states.
-      default:
-      selector:
-        entity:
-    blocking_states:
-      name: Blocking States
-      description: Enter the states that will prevent the automation from running (comma-separated).
-      default:
-      selector:
-        text:
-    mode_entity:
-      name: Mode Entity (Optional)
-      description: >
-        House/scene mode entity checked after the wait, immediately before turn-off
-        (e.g. input_select.mode). Separate from Condition Entity (trigger-time only).
-        Leave empty to always turn off after the wait.
-      default:
-      selector:
-        entity:
-    mode_still_states:
-      name: Only turn off if mode is still
-      description: >
-        After the wait finishes, lights only turn off if Mode Entity is still one of these
-        states (comma-separated; names must match exactly). Example: Goodnight — so a pending
-        Goodnight run will not turn lights off if Mode already changed to Good Morning.
-        Leave empty to always turn off. Ignored if Mode Entity is not set.
-      default:
-      selector:
-        text:
+        Limit activation to day or night. Leave Sunrise/Sunset Offset blank to use the
+        shared Sun Offset.
+      collapsed: true
+      input:
+        sun_condition:
+          name: Sun Condition (Optional)
+          description: >
+            When the automation may run relative to the sun. None = always (ignore sun).
+            Day = between sunrise and sunset (with offsets). Night = after sunset or before
+            sunrise (with offsets).
+          default: none
+          selector:
+            select:
+              options:
+                - value: none
+                  label: None
+                - value: day
+                  label: Day
+                - value: night
+                  label: Night
+        sun_offset:
+          name: Sun Offset (Shared)
+          description: >
+            Applied to both sunrise and sunset when Sunrise Offset and Sunset Offset are left
+            blank. Keeps existing automations working. Format HH:MM (e.g. 00:30 = 30 minutes,
+            -01:00 = 1 hour before). Positive = after the event, negative = before.
+            Note: 30:00 means 30 hours, not 30 minutes.
+          default: "00:00"
+          selector:
+            text:
+        sunrise_offset:
+          name: Sunrise Offset (Optional)
+          description: >
+            Override for sunrise only. Leave blank to use Sun Offset (Shared).
+            Positive = after sunrise (e.g. 00:30); negative = before (e.g. -00:30).
+            Example — night from 30 min before sunset to 30 min after sunrise: set this to
+            00:30 and Sunset Offset to -00:30.
+          default: ""
+          selector:
+            text:
+        sunset_offset:
+          name: Sunset Offset (Optional)
+          description: >
+            Override for sunset only. Leave blank to use Sun Offset (Shared).
+            Positive = after sunset (e.g. 00:30); negative = before (e.g. -00:30).
+            Example — night from 30 min before sunset to 30 min after sunrise: set this to
+            -00:30 and Sunrise Offset to 00:30.
+          default: ""
+          selector:
+            text:
 
 mode: restart
 max_exceeded: silent
@@ -190,6 +260,12 @@ variables:
   mode_entity: !input mode_entity
   mode_still_states: !input mode_still_states
   entity_target: !input entity_target
+  brightness_as_percent: !input brightness_as_percent
+  brightness: !input brightness
+  brightness_pct: !input brightness_pct
+  transition: !input transition
+  color: !input color
+  color_temperature: !input color_temperature
   # True when a per-event override is present (blank/None => use shared Sun Offset)
   sunrise_offset_set: "{{ (sunrise_offset | default('', true) | string | trim) not in ['', 'None', 'none'] }}"
   sunset_offset_set: "{{ (sunset_offset | default('', true) | string | trim) not in ['', 'None', 'none'] }}"
@@ -312,11 +388,24 @@ action:
                   - condition: template
                     value_template: "{{ 'light.' in entity_target.entity_id|string }}"
                 sequence:
-                  - service: light.turn_on
-                    target: !input entity_target
-                    data:
-                      brightness: !input brightness
-                      rgb_color: !input color
+                  - choose:
+                      - conditions:
+                          - condition: template
+                            value_template: "{{ brightness_as_percent | bool }}"
+                        sequence:
+                          - service: light.turn_on
+                            target: !input entity_target
+                            data:
+                              brightness_pct: !input brightness_pct
+                              rgb_color: !input color
+                              transition: !input transition
+                    default:
+                      - service: light.turn_on
+                        target: !input entity_target
+                        data:
+                          brightness: !input brightness
+                          rgb_color: !input color
+                          transition: !input transition
               - conditions:
                   - condition: template
                     value_template: "{{ 'switch.' in entity_target.entity_id|string }}"
@@ -333,10 +422,22 @@ action:
                   - condition: template
                     value_template: "{{ 'light.' in entity_target.entity_id|string }}"
                 sequence:
-                  - service: light.turn_on
-                    target: !input entity_target
-                    data:
-                      brightness: !input brightness
+                  - choose:
+                      - conditions:
+                          - condition: template
+                            value_template: "{{ brightness_as_percent | bool }}"
+                        sequence:
+                          - service: light.turn_on
+                            target: !input entity_target
+                            data:
+                              brightness_pct: !input brightness_pct
+                              transition: !input transition
+                    default:
+                      - service: light.turn_on
+                        target: !input entity_target
+                        data:
+                          brightness: !input brightness
+                          transition: !input transition
               - conditions:
                   - condition: template
                     value_template: "{{ 'switch.' in entity_target.entity_id|string }}"
@@ -353,11 +454,24 @@ action:
                   - condition: template
                     value_template: "{{ 'light.' in entity_target.entity_id|string }}"
                 sequence:
-                  - service: light.turn_on
-                    target: !input entity_target
-                    data:
-                      brightness: !input brightness
-                      color_temp_kelvin: !input color_temperature
+                  - choose:
+                      - conditions:
+                          - condition: template
+                            value_template: "{{ brightness_as_percent | bool }}"
+                        sequence:
+                          - service: light.turn_on
+                            target: !input entity_target
+                            data:
+                              brightness_pct: !input brightness_pct
+                              color_temp_kelvin: !input color_temperature
+                              transition: !input transition
+                    default:
+                      - service: light.turn_on
+                        target: !input entity_target
+                        data:
+                          brightness: !input brightness
+                          color_temp_kelvin: !input color_temperature
+                          transition: !input transition
               - conditions:
                   - condition: template
                     value_template: "{{ 'switch.' in entity_target.entity_id|string }}"
@@ -370,10 +484,22 @@ action:
               - condition: template
                 value_template: "{{ 'light.' in entity_target.entity_id|string }}"
             sequence:
-              - service: light.turn_on
-                target: !input entity_target
-                data:
-                  brightness: !input brightness
+              - choose:
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ brightness_as_percent | bool }}"
+                    sequence:
+                      - service: light.turn_on
+                        target: !input entity_target
+                        data:
+                          brightness_pct: !input brightness_pct
+                          transition: !input transition
+                default:
+                  - service: light.turn_on
+                    target: !input entity_target
+                    data:
+                      brightness: !input brightness
+                      transition: !input transition
           - conditions:
               - condition: template
                 value_template: "{{ 'switch.' in entity_target.entity_id|string }}"
@@ -407,6 +533,8 @@ action:
                 sequence:
                   - service: light.turn_off
                     target: !input entity_target
+                    data:
+                      transition: !input transition
               - conditions:
                   - condition: template
                     value_template: "{{ 'switch.' in entity_target.entity_id|string }}"
