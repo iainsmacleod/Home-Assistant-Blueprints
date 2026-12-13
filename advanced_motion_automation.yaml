@@ -10,7 +10,8 @@ blueprint:
     sunset until 30 min after sunrise: Sunset Offset -00:30, Sunrise Offset 00:30.
 
     Optional post-wait check: Mode Entity / Only turn off if mode is still skips turn-off
-    when house mode changed during the wait. Leave empty for previous always-turn-off behaviour.
+    when house mode changed during the wait (e.g. Goodnight wait interrupted by Good Morning).
+    Leave both empty for previous always-turn-off behaviour.
   domain: automation
   input:
     motion_sensors:
@@ -42,8 +43,10 @@ blueprint:
           max: 3600
           unit_of_measurement: seconds
     set_Control:
-      name: Mode
-      description: Select between a simple Turn On, RGB, or Color Temperature to operate the light(s)
+      name: Light Control Mode
+      description: >
+        How to turn the light(s) on — Turn On, RGB, or Color Temperature.
+        Not the same as Mode Entity (house/scene mode checked after the wait).
       default: Turn On
       selector:
         select:
@@ -147,16 +150,20 @@ blueprint:
         text:
     mode_entity:
       name: Mode Entity (Optional)
-      description: Entity checked after the wait, immediately before turn-off (e.g. house mode).
+      description: >
+        House/scene mode entity checked after the wait, immediately before turn-off
+        (e.g. input_select.mode). Separate from Condition Entity (trigger-time only).
+        Leave empty to always turn off after the wait.
       default:
       selector:
         entity:
     mode_still_states:
       name: Only turn off if mode is still
       description: >
-        After the wait finishes, lights only turn off if the Mode Entity is still one of
-        these states (comma-separated). Leave empty to always turn off. Ignored if Mode
-        Entity is not set.
+        After the wait finishes, lights only turn off if Mode Entity is still one of these
+        states (comma-separated; names must match exactly). Example: Goodnight — so a pending
+        Goodnight run will not turn lights off if Mode already changed to Good Morning.
+        Leave empty to always turn off. Ignored if Mode Entity is not set.
       default:
       selector:
         text:
