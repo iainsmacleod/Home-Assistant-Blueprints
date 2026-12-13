@@ -519,16 +519,18 @@ action:
               entity_id: !input motion_sensors
               to: "off"
           - delay: !input no_motion_wait
-          - condition: or
-            conditions:
-              - condition: template
-                value_template: >
-                  {{ mode_entity == None or mode_entity == ''
-                     or mode_still_states == None or mode_still_states == '' }}
-              - condition: template
-                value_template: >
-                  {% set states_list = mode_still_states.split(',') | map('trim') | list %}
-                  {{ states(mode_entity) in states_list }}
+          # Empty Mode Entity or states => always turn off. Both set => only if mode still matches.
+          # Single template avoids evaluating states() on an empty entity (OR branches can both run).
+          - condition: template
+            value_template: >
+              {% set ent = mode_entity | default('', true) | string | trim %}
+              {% set allowed = mode_still_states | default('', true) | string | trim %}
+              {% if ent in ['', 'None', 'none'] or allowed in ['', 'None', 'none'] %}
+                {{ true }}
+              {% else %}
+                {% set states_list = allowed.split(',') | map('trim') | reject('eq', '') | list %}
+                {{ states(ent) in states_list }}
+              {% endif %}
           - choose:
               - conditions:
                   - condition: template
