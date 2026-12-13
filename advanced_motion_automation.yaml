@@ -1,6 +1,8 @@
 blueprint:
   name: Motion-activated Light with Conditions, Exceptions, Optional Settings, and Sun Offset
   description: >
+    Version: 1.3.0
+
     Turns light on when motion detected, then off after motion clears and an optional wait
     period. Set wait time to 0 to disable automatic turn-off (on-only). Includes Turn On,
     RGB, or Temperature control, conditional entity check, and sun position check.
